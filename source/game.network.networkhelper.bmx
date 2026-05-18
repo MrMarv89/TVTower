@@ -1,5 +1,6 @@
 SuperStrict
 Import "game.network.networkhelper.base.bmx"
+Import "game.network.statechecksum.bmx"
 'Import "game.figure.bmx" 'via game.player.bmx
 Import "game.stationmap.bmx"
 Import "game.broadcastmaterial.news.bmx"
@@ -133,6 +134,25 @@ Function ClientEventHandler(client:TNetworkclient,id:Int, networkObject:TNetwork
 		case TNetworkHelperBase.NET_PLAN_SETNEWS
 				if inGame then GetNetworkHelper().ReceivePlanSetNews( networkObject )
 
+		'--- deterministic-sync ---
+		case TNetworkHelperBase.NET_STATECHECKSUM
+				'server sends checksum; clients verify against their own state
+				if inGame and not Network.isServer
+					GetNetworkHelper().ReceiveStateChecksum( networkObject )
+				endif
+
+		case TNetworkHelperBase.NET_STATERESYNC
+				if inGame
+					if Network.isServer
+						'a client requested a resync: send back the authoritative snapshot
+						local requestingPlayerID:int = networkObject.getInt(1)
+						GetNetworkHelper().SendStateResync( requestingPlayerID )
+					else
+						'we received a snapshot from the server: apply it
+						GetNetworkHelper().ReceiveStateResync( networkObject )
+					endif
+				endif
+
 		default
 				if networkObject.evType>=100
 					TLogger.Log("Network.ClientEventHandler", "got unused event: "+networkObject.evType+".", LOG_DEBUG | LOG_NETWORK)
@@ -211,6 +231,9 @@ Type TNetworkHelper extends TNetworkHelperBase
 
 		'changes in movieagency
 		EventManager.registerListenerFunction(GameEventKeys.ProgrammeLicenceAuction_SetBid, onChangeMovieAgency)
+
+		'deterministic-sync: server fires a checksum at every game minute
+		EventManager.registerListenerFunction(GameEventKeys.Game_OnMinute, OnGameMinuteChecksum)
 
 		registeredEvents = true
 	End Method
@@ -1086,4 +1109,77 @@ Type TNetworkHelper extends TNetworkHelperBase
 
 		GetPlayerProgrammePlan(playerID).AddObject(broadcastMaterial, slotType, day, hour)
 	End Method
+
+
+	'=========================================================================
+	' STATE CHECKSUM + RESYNC
+	'=========================================================================
+
+	'Server: called at every Game_OnMinute by the event listener below.
+	'Computes the checksum for the just-completed minute and broadcasts it.
+	Method SendStateChecksum(minuteNumber:Long, checksum:Long)
+		Local obj:TNetworkObject = TNetworkObject.Create( NET_STATECHECKSUM )
+		obj.setLong( 1, minuteNumber )
+		obj.setLong( 2, checksum )
+		Network.BroadcastNetworkObject( obj, NET_PACKET_RELIABLE )
+	End Method
+
+
+	'Client: compare received checksum with local; request resync if off.
+	Method ReceiveStateChecksum( obj:TNetworkObject )
+		Local serverMinute:Long   = obj.getLong(1)
+		Local serverChecksum:Long = obj.getLong(2)
+		Local localChecksum:Long  = TStateChecksum.Compute()
+
+		If serverChecksum = localChecksum
+			TStateChecksum.ClearMismatch( GetPlayerCollection().playerID )
+			Return
+		EndIf
+
+		TLogger.Log("TNetworkHelper", "Checksum mismatch at minute " + serverMinute + ~
+		            "  server=" + serverChecksum + "  local=" + localChecksum, LOG_NETWORK | LOG_WARNING)
+
+		'request a resync from the server (server sends NET_STATERESYNC back to us)
+		Local req:TNetworkObject = TNetworkObject.Create( NET_STATERESYNC )
+		req.setInt( 1, GetPlayerCollection().playerID )
+		Network.BroadcastNetworkObject( req, NET_PACKET_RELIABLE )
+	End Method
+
+
+	'Server: called when a client requests a resync (or proactively after N mismatches).
+	'Packages the current authoritative state and sends it to the requesting client.
+	Method SendStateResync(targetPlayerID:Int)
+		TLogger.Log("TNetworkHelper", "Sending state resync to player " + targetPlayerID, LOG_NETWORK)
+		Local snap:TStateSnapshot = TStateChecksum.BuildSnapshot()
+		Local obj:TNetworkObject  = TNetworkObject.Create( NET_STATERESYNC )
+		obj.setInt( 1, targetPlayerID )
+		snap.WriteToNetworkObject( obj, 2 )
+		Network.BroadcastNetworkObject( obj, NET_PACKET_RELIABLE )
+	End Method
+
+
+	'Client: apply the snapshot received from the server.
+	Method ReceiveStateResync( obj:TNetworkObject )
+		Local targetPlayerID:Int = obj.getInt(1)
+		'only apply if this packet is addressed to us
+		If targetPlayerID <> GetPlayerCollection().playerID Then Return
+		Local snap:TStateSnapshot = TStateSnapshot.ReadFromNetworkObject( obj, 2 )
+		TStateChecksum.ApplySnapshot( snap )
+	End Method
+
 End Type
+
+
+'=============================================================================
+' Event listener: server fires checksum broadcast once per game minute
+'=============================================================================
+Function OnGameMinuteChecksum:Int( triggerEvent:TEventBase )
+	If Not Network.isServer Then Return False
+	If Not GetGameBase().IsGameState( TGameBase.STATE_RUNNING ) Then Return False
+
+	Local minute:Long = TStateChecksum.CurrentMinute()
+	If Not TStateChecksum.ShouldSendForMinute(minute) Then Return False
+
+	GetNetworkHelper().SendStateChecksum( minute, TStateChecksum.Compute() )
+	Return True
+End Function
