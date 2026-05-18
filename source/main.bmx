@@ -4726,7 +4726,8 @@ Type TScreen_PrepareGameStart Extends TGameScreen
 				Print "game not started..."
 				If GetGame().startNetworkGame
 					ScreenGameSettings.guiAnnounce.SetChecked(False)
-					GetPlayer().networkstate = 1
+					Local localPlayer:TPlayer = GetPlayer()
+					If localPlayer Then localPlayer.networkstate = 1
 					canStartGame = True
 					'reset flag, no longer needed
 					GetGame().startNetworkGame = False

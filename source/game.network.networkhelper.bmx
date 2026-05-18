@@ -616,7 +616,8 @@ Type TNetworkHelper extends TNetworkHelperBase
 	Method SendStartGame()
 		local allReady:int = 1
 		for local otherclient:TNetworkclient = eachin Network.server.clients
-			if not GetPlayerCollection().Get(otherclient.playerID).networkstate then allReady = false
+			local p:TPlayer = GetPlayerCollection().Get(otherclient.playerID)
+			if not p or not p.networkstate then allReady = false
 		Next
 		if allReady
 			'send game start - maybe wait for "receive" too
@@ -635,11 +636,15 @@ Type TNetworkHelper extends TNetworkHelperBase
 		Network.BroadcastNetworkObject( obj, NET_PACKET_RELIABLE )
 
 		'self ready
-		GetPlayerCollection().Get(playerID).networkstate = 1
+		local selfPlayer:TPlayer = GetPlayerCollection().Get(playerID)
+		if selfPlayer then selfPlayer.networkstate = 1
 
 		for local i:int = 1 to 4
 			'set AI players ready
-			if GetPlayerCollection().IsLocalAi(i) then GetPlayerCollection().Get(i).networkstate = 1
+			if GetPlayerCollection().IsLocalAi(i)
+				local aiPlayer:TPlayer = GetPlayerCollection().Get(i)
+				if aiPlayer then aiPlayer.networkstate = 1
+			endif
 		Next
 
 		if Network.isServer then SendStartGame()
@@ -651,7 +656,8 @@ Type TNetworkHelper extends TNetworkHelperBase
 
 		'set remote player as ready
 		local remotePlayerID:int = obj.getInt(1)
-		GetPlayerCollection().Get(remotePlayerID).networkstate = 1
+		local remotePlayer:TPlayer = GetPlayerCollection().Get(remotePlayerID)
+		if remotePlayer then remotePlayer.networkstate = 1
 
 		if not GetGameBase().IsGameState(TGameBase.STATE_RUNNING)
 			SendGameReady( GetPlayerCollection().playerID, 0 )
