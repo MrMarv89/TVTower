@@ -53,6 +53,112 @@ Import BRL.Stream
 Import "glue.c"
 
 
+' BlitzMax NG compatibility: TStringBuilder no longer has Split* methods
+' and GetContent(TStringBuilder) no longer exists. These helpers replace them.
+Private
+
+Function _PSplit_Ints:Int[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Int[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Int(p[i])
+	Next
+	Return r
+End Function
+
+Function _PSplit_Floats:Float[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Float[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Float(p[i])
+	Next
+	Return r
+End Function
+
+Function _PSplit_Doubles:Double[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Double[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Double(p[i])
+	Next
+	Return r
+End Function
+
+Function _PSplit_Bytes:Byte[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Byte[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Byte(Int(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_Shorts:Short[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Short[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Short(Int(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_Longs:Long[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Long[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Long(p[i])
+	Next
+	Return r
+End Function
+
+Function _PSplit_UInts:UInt[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:UInt[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = UInt(Long(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_ULongs:ULong[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:ULong[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = ULong(Long(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_LongInts:LongInt[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:LongInt[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = LongInt(Long(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_ULongInts:ULongInt[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:ULongInt[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = ULongInt(Long(p[i]))
+	Next
+	Return r
+End Function
+
+Function _PSplit_SizeTs:Size_T[](s:String, sep:String)
+	Local p:String[] = s.Split(sep)
+	Local r:Size_T[p.Length]
+	For Local i:Int = 0 Until p.Length
+		r[i] = Size_T(Long(p[i]))
+	Next
+	Return r
+End Function
+
+Public
+
+
 Rem
 bbdoc: Object Persistence.
 End Rem
@@ -723,7 +829,7 @@ Type TPersist
 	global specialCount:Int
 	Method DeserializeFields(objType:TTypeId, obj:Object, node:TxmlNode)
 		' does the node contain child nodes?
-		Local childNodes:TObjectList = node.getChildren()
+		Local childNodes:TList = node.getChildren()
 
 		If childNodes
 			Local parentName:String = node.getAttribute("name")
@@ -839,27 +945,25 @@ Type TPersist
 
 					' primitives can be kind of "casted" (albeit with loss)
 					if isStoredPrimitive and isFieldPrimitive
-						_sb.SetLength(0)
-						
 						Select fieldType
 							Case "byte", "short", "int"
-								fieldObj.SetInt(obj, fieldNode.GetContent(_sb).toInt())
+								fieldObj.SetInt(obj, fieldNode.GetContent().toInt())
 							Case "long"
-								fieldObj.SetLong(obj, fieldNode.GetContent(_sb).toLong())
+								fieldObj.SetLong(obj, fieldNode.GetContent().toLong())
 							Case "float"
-								fieldObj.SetFloat(obj, fieldNode.GetContent(_sb).toFloat())
+								fieldObj.SetFloat(obj, fieldNode.GetContent().toFloat())
 							Case "double"
-								fieldObj.SetDouble(obj, fieldNode.GetContent(_sb).toDouble())
+								fieldObj.SetDouble(obj, fieldNode.GetContent().toDouble())
 							Case "uint"
-								fieldObj.SetUInt(obj, fieldNode.GetContent(_sb).toUInt())
+								fieldObj.SetUInt(obj, fieldNode.GetContent().toUInt())
 							Case "sizet"
-								fieldObj.SetSizeT(obj, fieldNode.GetContent(_sb).toSizeT())
+								fieldObj.SetSizeT(obj, fieldNode.GetContent().toSizeT())
 							Case "ulong"
-								fieldObj.SetULong(obj, fieldNode.GetContent(_sb).toULong())
+								fieldObj.SetULong(obj, fieldNode.GetContent().toULong())
 							Case "longint"
-								fieldObj.SetLongInt(obj, LongInt(fieldNode.GetContent(_sb).toLongInt())) ' FIXME : why do we need to cast here?
+								fieldObj.SetLongInt(obj, LongInt(fieldNode.GetContent().toLongInt())) ' FIXME : why do we need to cast here?
 							Case "ulongint"
-								fieldObj.SetULongInt(obj, fieldNode.GetContent(_sb).toULongInt())
+								fieldObj.SetULongInt(obj, fieldNode.GetContent().toULongInt())
 						End Select
 					Else
 						Select fieldType
@@ -880,7 +984,7 @@ Type TPersist
 
 
 									Local scalesi:Int[]
-									Local scales:Int[] = fieldNode.getAttribute("scales", _sb).SplitInts(",")
+									Local scales:Int[] = _PSplit_Ints(fieldNode.getAttribute("scales"), ",")
 									If scales.length > 1 Then
 										scalesi = scales
 									End If
@@ -889,12 +993,11 @@ Type TPersist
 									' for file Version 1+
 									Select arrayElementType
 										Case FloatTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _fc:String = fieldNode.GetContent().Trim()
 
 											Local values:Float[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitFloats(" ")
+											If _fc.Length > 0 Then
+												values = _PSplit_Floats(_fc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -911,12 +1014,11 @@ Type TPersist
 											End If
 
 										Case DoubleTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _dc:String = fieldNode.GetContent().Trim()
 
 											Local values:Double[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitDoubles(" ")
+											If _dc.Length > 0 Then
+												values = _PSplit_Doubles(_dc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -933,12 +1035,11 @@ Type TPersist
 											End If
 
 										Case ByteTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _bc:String = fieldNode.GetContent().Trim()
 
 											Local values:Byte[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitBytes(" ")
+											If _bc.Length > 0 Then
+												values = _PSplit_Bytes(_bc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -955,12 +1056,11 @@ Type TPersist
 											End If
 
 										Case ShortTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _sc:String = fieldNode.GetContent().Trim()
 
 											Local values:Short[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitShorts(" ")
+											If _sc.Length > 0 Then
+												values = _PSplit_Shorts(_sc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -977,12 +1077,11 @@ Type TPersist
 											End If
 										
 										Case IntTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _ic:String = fieldNode.GetContent().Trim()
 
 											Local values:Int[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitInts(" ")
+											If _ic.Length > 0 Then
+												values = _PSplit_Ints(_ic, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -999,12 +1098,11 @@ Type TPersist
 											End If
 											
 										Case LongTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _lc:String = fieldNode.GetContent().Trim()
 
 											Local values:Long[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitLongs(" ")
+											If _lc.Length > 0 Then
+												values = _PSplit_Longs(_lc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1021,12 +1119,11 @@ Type TPersist
 											End If
 
 										Case UIntTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _uic:String = fieldNode.GetContent().Trim()
 
 											Local values:UInt[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitUInts(" ")
+											If _uic.Length > 0 Then
+												values = _PSplit_UInts(_uic, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1043,12 +1140,11 @@ Type TPersist
 											End If
 
 										Case ULongTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _ulc:String = fieldNode.GetContent().Trim()
 
 											Local values:ULong[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitULongs(" ")
+											If _ulc.Length > 0 Then
+												values = _PSplit_ULongs(_ulc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1065,12 +1161,11 @@ Type TPersist
 											End If
 										
 										Case LongIntTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _lic:String = fieldNode.GetContent().Trim()
 
 											Local values:LongInt[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitLongInts(" ")
+											If _lic.Length > 0 Then
+												values = _PSplit_LongInts(_lic, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1087,12 +1182,11 @@ Type TPersist
 											End If
 
 										Case ULongIntTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _ulic:String = fieldNode.GetContent().Trim()
 
 											Local values:ULongInt[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitULongInts(" ")
+											If _ulic.Length > 0 Then
+												values = _PSplit_ULongInts(_ulic, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1109,12 +1203,11 @@ Type TPersist
 											End If
 
 										Case SizeTTypeId
-											_sb.SetLength(0)
-											fieldNode.GetContent(_sb).Trim()
+											Local _stc:String = fieldNode.GetContent().Trim()
 
 											Local values:Size_T[]
-											If _sb.Length() > 0 Then
-												values = _sb.SplitSizeTs(" ")
+											If _stc.Length > 0 Then
+												values = _PSplit_SizeTs(_stc, " ")
 											End If
 
 											' Fast path for 1-dimensional arrays
@@ -1132,7 +1225,7 @@ Type TPersist
 
 
 									Default
-										Local arrayList:TObjectList = fieldNode.getChildren()
+										Local arrayList:TList = fieldNode.getChildren()
 
 										If arrayList ' Birdie
 											Local arrayObj:Object = arrayType.NewArray(arrayList.Count(), scalesi)
@@ -1389,7 +1482,8 @@ Type TPersist
 		' serialized data in attribute?
 		'serialized might be "" (eg. an empty TLowerString)
 		Local serialized:String
-		If node.tryGetAttribute("serialized", serialized)
+		serialized = node.getAttribute("serialized")
+		If serialized <> Null
 			'check if there is a special "DeSerialize[classname]FromString" Method
 			
 			'check if a common serializer wants to handle it
@@ -1539,7 +1633,7 @@ endrem
 							Next
 
 						Default
-							Local arrayList:TObjectList = node.getChildren()
+							Local arrayList:TList = node.getChildren()
 
 							If arrayList
 
@@ -1870,7 +1964,7 @@ Type TMapXMLSerializer Extends TXMLSerializer
 	Method Deserialize:Object(objType:TTypeId, node:TxmlNode)
 		Local map:TMap = TMap(CreateObjectInstance(objType, node))
 
-		Local childNodes:TObjectList = node.getChildren()
+		Local childNodes:TList = node.getChildren()
 		If childNodes Then
 			For Local mapNode:TxmlNode = EachIn childNodes
 				Local key:Object = DeserializeObject(TxmlNode(mapNode.getFirstChild()))

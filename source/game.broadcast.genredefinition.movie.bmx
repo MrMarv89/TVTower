@@ -74,7 +74,9 @@ Type TMovieGenreDefinitionCollection
 			If id < 0 or id >= definitions.length Then return Null
 			Return definitions[id]
 		Else
-			Local key:String = ",".join(ids)
+			Local _kparts:String[ids.Length]
+			For Local _ki:Int = 0 Until ids.Length ; _kparts[_ki] = String(ids[_ki]) ; Next
+			Local key:String = ",".Join(_kparts)
 			Local keyHash:Int = key.HashCode()
 
 			Local result:TMovieGenreDefinition = combined[keyHash]

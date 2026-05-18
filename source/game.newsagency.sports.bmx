@@ -2121,7 +2121,7 @@ Type TNewsEventSportMatch Extends TGameObject
 
 
 	Method GetFinalScoreText:String()
-		Return ":".Join(points)
+		Return _IntArrayJoin(points, ":")
 	End Method
 	
 	
@@ -2129,6 +2129,15 @@ Type TNewsEventSportMatch Extends TGameObject
 		Return Int(duration / TWorldTime.MINUTELENGTH)
 	End Method
 End Type
+
+
+Function _IntArrayJoin:String(arr:Int[], sep:String)
+	Local parts:String[arr.Length]
+	For Local i:Int = 0 Until arr.Length
+		parts[i] = String(arr[i])
+	Next
+	Return sep.Join(parts)
+End Function
 
 
 

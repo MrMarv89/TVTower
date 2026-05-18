@@ -172,11 +172,11 @@ Type TXmlHelper
 
 
 	'returns a list of all child elements (one level deeper)
-	'in comparison to "txmlnode.GetChildren()" it returns a TObjectList
+	'in comparison to "txmlnode.GetChildren()" it returns a TList
 	'in all cases.
-	Function GetNodeChildElements:TObjectList(node:TxmlNode)
+	Function GetNodeChildElements:TList(node:TxmlNode)
 		'we only want "<ELEMENTS>"
-		If Not node Then Return New TObjectList()
+		If Not node Then Return New TList()
 		Return node.getChildren()
 	End Function
 
@@ -217,7 +217,7 @@ Type TXmlHelper
 	'(compared to node.HasAttribute() this is NOT case sensitive!)
 	Function HasAttribute:Int(node:TxmlNode, fieldName:String)
 		If Not node Then Return False
-		Return node.HasAttribute(fieldName, True)
+		Return (node.getAttribute(fieldName) <> Null)
 	End Function
 
 
@@ -232,8 +232,9 @@ Type TXmlHelper
 	'variant allowing to retrieve the existence-status
 	'this allows skipping a HasAttribute() check before getting the value
 	Function GetAttribute:String(node:TxmlNode, fieldName:String, attributeExists:Int Var)
-		Local res:String
-		attributeExists = node.tryGetAttribute(fieldName, res, True)
+		Local res:String = node.getAttribute(fieldName)
+		attributeExists = (res <> Null)
+		If Not attributeExists Then res = ""
 		Return res
 	End Function
 
@@ -314,8 +315,9 @@ Type TXmlHelper
 		childNode = firstChild
 		While childNode
 			If "data".Equals(childNode.GetName(), False)
-				Local result:String
-				Local attributeExists:Int = childNode.tryGetAttribute(name, result, True)
+				Local result:String = childNode.getAttribute(name)
+				Local attributeExists:Int = (result <> Null)
+				If Not attributeExists Then result = ""
 				If attributeExists
 					valueExists = True
 					Return result
@@ -418,14 +420,10 @@ Type TXmlHelper
 		If Not node Then Return data
 
 		' === ATTRIBUTES ===
-		Local attributeCount:Int = node.getAttributeCount()
-		For Local i:Int = 0 Until attributeCount
-			Local name:String
-			Local value:String = node.getAttributeByIndex(i, name)
-
+		For Local attribute:TxmlAttribute = EachIn node.GetAttributeList()
+			Local name:String = attribute.GetName()
 			If ignoreNames.length > 0 And StringHelper.InArray(name, ignoreNames, False) Then Continue
-
-			data.Add(name, value)
+			data.Add(name, node.getAttribute(name))
 		Next
 
 
@@ -450,7 +448,7 @@ Type TXmlHelper
 
 
 			' has attributes OR children -> subdata
-			Local hasContent:Int = child.getAttributeCount()
+			Local hasContent:Int = child.GetAttributeList().Count()
 			If hasContent = 0
 				' has at least one sub-node
 				If child.GetFirstChild() Then hasContent = 1
@@ -672,7 +670,7 @@ Type TXmlHelper
 		EndIf
 
 		If node
-			If node.HasAttribute(name)
+			If node.getAttribute(name) <> Null
 				node.SetAttribute(name, value)
 			Else
 				node.AddAttribute(name, value)

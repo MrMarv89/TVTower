@@ -3,6 +3,16 @@ Import "game.gameinformation.base.bmx"
 Import "game.world.worldtime.bmx"
 Import "game.stationmap.bmx"
 
+Private
+Function _IntArrayJoin:String(arr:Int[], sep:String)
+	Local parts:String[arr.Length]
+	For Local i:Int = 0 Until arr.Length
+		parts[i] = String(arr[i])
+	Next
+	Return sep.Join(parts)
+End Function
+Public
+
 '===== REGISTER PROVIDERS ====
 TProgrammePlanInformationProviderBase.GetInstance()
 TWorldTimeInformationProviderBase.GetInstance()
@@ -81,13 +91,13 @@ Type TProgrammePlanInformationProviderBase extends TGameInformationProvider
 		local result:string = ""
 		result :+       firstTrailerAired
 		result :+ ":" + lastTrailerAired
-		result :+ ":" + ",".Join(trailerAired)
+		result :+ ":" + _IntArrayJoin(trailerAired, ",")
 
 		result :+ ":" + firstInfomercialAired
 		result :+ ":" + lastInfomercialAired
-		result :+ ":" + ",".Join(infomercialsAired)
+		result :+ ":" + _IntArrayJoin(infomercialsAired, ",")
 
-		result :+ ":" + ",".Join(adspotsAired)
+		result :+ ":" + _IntArrayJoin(adspotsAired, ",")
 
 		For local i:int = 0 to 4
 			local keys:string[], values:string[]

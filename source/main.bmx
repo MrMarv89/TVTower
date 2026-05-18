@@ -4160,8 +4160,8 @@ Type TScreen_MainMenu Extends TGameScreen
 			guiButtonOnline.Disable()
 		Else
 			guiButtonStart.Enable()
-			'guiButtonNetwork.Enable()
-			'guiButtonOnline.Enable()
+			guiButtonNetwork.Enable()
+			guiButtonOnline.Enable()
 		EndIf
 
 		GUIManager.Update(stateName)
@@ -4343,7 +4343,7 @@ Type TScreen_NetworkLobby Extends TGameScreen
 		Local Onlinestream:TStream	= ReadStream("http::www.tvgigant.de/lobby/lobby.php?action=MyIP")
 		Local timeouttimer:Long		= Time.MilliSecsLong()+5000 '5 seconds okay?
 		Local timeout:Byte			= False
-		If Not Onlinestream Then Throw ("Not Online?")
+		If Not Onlinestream Then Print "[NET] Online server not reachable." ; Return False
 		While Not Eof(Onlinestream) Or timeout
 			If timeouttimer < Time.MilliSecsLong() Then timeout = True
 			Local responsestring:String = ReadLine(Onlinestream)
@@ -4384,26 +4384,28 @@ Type TScreen_NetworkLobby Extends TGameScreen
 					Local timeOutTimer:Long = Time.MillisecsLong()+2500 '2.5 seconds okay?
 					Local timeOut:Int = False
 
-					If Not Onlinestream Then Throw ("Not Online?")
+					If Onlinestream
+						While Not Eof(Onlinestream) Or timeout
+							If timeouttimer < Time.MilliSecsLong() Then timeout = True
 
-					While Not Eof(Onlinestream) Or timeout
-						If timeouttimer < Time.MilliSecsLong() Then timeout = True
+							Local responsestring:String = ReadLine(Onlinestream)
+							Local responseArray:String[] = responsestring.split("|")
+							If responseArray And responseArray.length > 3
+								Local gameTitle:String	= "[ONLINE] "+Network.URLDecode(responseArray[0])
+								Local slotsUsed:Int		= Int(responseArray[1])
+								Local slotsMax:Int		= 4
+								Local _hostName:String	= "#unknownplayername#"
+								Local _hostIP:String	= responseArray[2]
+								Local _hostPort:Int		= Int(responseArray[3])
 
-						Local responsestring:String = ReadLine(Onlinestream)
-						Local responseArray:String[] = responsestring.split("|")
-						If responseArray And responseArray.length > 3
-							Local gameTitle:String	= "[ONLINE] "+Network.URLDecode(responseArray[0])
-							Local slotsUsed:Int		= Int(responseArray[1])
-							Local slotsMax:Int		= 4
-							Local _hostName:String	= "#unknownplayername#"
-							Local _hostIP:String	= responseArray[2]
-							Local _hostPort:Int		= Int(responseArray[3])
-
-							guiGamelist.addItem( New TGUIGameEntry.CreateSimple(_hostIP, _hostPort, _hostName, gameTitle, slotsUsed, slotsMax) )
-							Print "[NET] added "+gameTitle
-						EndIf
-					Wend
-					CloseStream Onlinestream
+								guiGamelist.addItem( New TGUIGameEntry.CreateSimple(_hostIP, _hostPort, _hostName, gameTitle, slotsUsed, slotsMax) )
+								Print "[NET] added "+gameTitle
+							EndIf
+						Wend
+						CloseStream Onlinestream
+					Else
+						Print "[NET] Online server not reachable."
+					EndIf
 				EndIf
 			EndIf
 		EndIf

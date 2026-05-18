@@ -27,6 +27,8 @@ Type TNetworkHelperBase
 	Const NET_PROGRAMMEPLAN_CHANGE:Int		= 118	' ALL:    playerprogramme has changed (added, removed, ...movies,ads ...)
 	Const NET_PLAN_SETNEWS:Int				= 119
 	Const NET_GAMESETTINGS:Int				= 121	' SERVER: send extra settings (random seed value etc.)
+	Const NET_STATECHECKSUM:Int				= 122	' SERVER: minute-boundary checksum broadcast to all clients
+	Const NET_STATERESYNC:Int				= 123	' SERVER: compact state snapshot sent to a desynced client
 
 	Const NET_DELETE:Int					= 0
 	Const NET_ADD:Int						= 1000
@@ -41,10 +43,7 @@ Type TNetworkHelperBase
 
 
 	Function GetInstance:TNetworkHelperBase()
-		return Null
-		'creating an instance not allowed when having "abstract" methods
-'		if not _instance then _instance = new TNetworkHelperBase
-'		return _instance
+		return _instance
 	End Function
 
 
@@ -101,7 +100,14 @@ Type TNetworkHelperBase
 
 	Method SendProgrammePlanChange(playerID:Int, broadcastMaterialType:int, broadcastReferenceGUID:string, slotType:int=0, day:int, hour:int) abstract
 	Method ReceiveProgrammePlanChange:int( obj:TNetworkObject ) abstract
-   
+
+	'--- Deterministic-sync: checksum + resync (NET_STATECHECKSUM / NET_STATERESYNC) ---
+	Method SendStateChecksum(minuteNumber:Long, checksum:Long) abstract
+	Method ReceiveStateChecksum( obj:TNetworkObject ) abstract
+
+	Method SendStateResync(targetPlayerID:Int) abstract
+	Method ReceiveStateResync( obj:TNetworkObject ) abstract
+
 End Type
 
 
