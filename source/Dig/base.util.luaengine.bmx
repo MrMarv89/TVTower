@@ -53,7 +53,7 @@ Extern
 ?
 	'the "!" at the end tells to use the return value as raw pointer 
 	'instead as "object". Omit the "!" if objects are to return!
-	Function lua_boxobject:Int( L:Byte Ptr, obj:Object, metaTable:Int)="BBINT lua_boxobject(BBBYTE*, BBObject*, BBINT)!"
+	Function lua_boxobject:Int( L:Byte Ptr, obj:Object)="BBINT lua_boxobject(BBBYTE*, BBObject*)!"
 	Function lua_pushlightobject:Int( L:Byte Ptr,obj:Object )="BBINT lua_pushlightobject(BBBYTE*,BBObject*)!"
 	Function lua_gcobject:Int( L:Byte Ptr )
 	Function lua_tobbstring:String( L:Byte Ptr,index:Int )
@@ -2098,7 +2098,7 @@ Type TLuaEngine
 			lua_pushnil(luaState)
 		Else
 			' Box and push the object onto the Lua stack
-			lua_boxobject(luaState, obj, metaTable)
+			lua_boxobject(luaState, obj)
 		EndIf
 
 		
