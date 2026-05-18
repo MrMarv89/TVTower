@@ -4593,8 +4593,11 @@ Type TScreen_PrepareGameStart Extends TGameScreen
 			messageDY :+ 20
 			Local allReady:Int = True
 			For Local i:Int = 1 To 4
-				If Not GetPlayerCollection().Get(i).networkstate Then allReady = False
-				GetBitmapFontManager().baseFont.DrawSimple(GetLocale("PLAYER")+" "+i+"..."+GetPlayerCollection().Get(i).networkstate, messageRect.GetX(), messageRect.GetY() + messageDY, SColor8.Black)
+				Local pi:TPlayer = GetPlayerCollection().Get(i)
+				Local piState:Int = 0
+				If pi Then piState = pi.networkstate
+				If Not piState Then allReady = False
+				GetBitmapFontManager().baseFont.DrawSimple(GetLocale("PLAYER")+" "+i+"..."+piState, messageRect.GetX(), messageRect.GetY() + messageDY, SColor8.Black)
 				messageDY :+ 20
 			Next
 			If Not allReady Then GetBitmapFontManager().baseFont.DrawSimple("not ready!!", messageRect.GetX(), messageRect.GetY() + messageDY, SColor8.Black)
